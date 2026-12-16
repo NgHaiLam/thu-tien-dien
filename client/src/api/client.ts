@@ -14,14 +14,61 @@ import {
   UserRole,
 } from '../types';
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      ...(options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(options?.headers || {}),
-    },
+export const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '');
+const TOKEN_KEY = 'ttd_auth_token';
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function buildUrl(path: string): string {
+  const cleanPath = path.startsWith('/api') ? path.slice(4) : path;
+  return `${API_BASE}${cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`}`;
+}
+
+function authHeaders(extra?: HeadersInit): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (extra) {
+    if (extra instanceof Headers) {
+      extra.forEach((v, k) => {
+        headers[k] = v;
+      });
+    } else if (Array.isArray(extra)) {
+      for (const [k, v] of extra) headers[k] = v;
+    } else {
+      Object.assign(headers, extra);
+    }
+  }
+  const token = getAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const headers = authHeaders(options?.headers);
+  if (!(options?.body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(buildUrl(path), {
+    credentials: API_BASE.startsWith('http') ? 'omit' : 'include',
     ...options,
+    headers,
   });
 
   if (!res.ok) {
@@ -32,50 +79,99 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     } catch {
       // ignore json parse error
     }
+    if (res.status === 401 && path !== '/auth/login') {
+      setAuthToken(null);
+    }
     throw new Error(msg);
   }
   return res.json() as Promise<T>;
 }
 
+export async function downloadAuthenticatedFile(path: string, fallbackFilename: string): Promise<void> {
+  const res = await fetch(buildUrl(path), {
+    credentials: API_BASE.startsWith('http') ? 'omit' : 'include',
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    let msg = `Không thể tải file (${res.status})`;
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(msg);
+  }
+
+  const disp = res.headers.get('content-disposition') || '';
+  const match = /filename="?([^"]+)"?/i.exec(disp);
+  const filename = match?.[1] || fallbackFilename;
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const api = {
   // Auth
-  getAccounts: () => request<{ accounts: AccountHint[] }>('/api/auth/accounts'),
-  me: () => request<{ user: SafeUser }>('/api/auth/me'),
-  login: (username: string, pin: string) =>
-    request<{ user: SafeUser }>('/api/auth/login', {
+  getAccounts: () => request<{ accounts: AccountHint[] }>('/auth/accounts'),
+  me: () => request<{ user: SafeUser }>('/auth/me'),
+  login: async (username: string, pin: string) => {
+    const res = await request<{ user: SafeUser; token?: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, pin }),
-    }),
-  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+    });
+    if (res.token) setAuthToken(res.token);
+    return res;
+  },
+  logout: async () => {
+    setAuthToken(null);
+    try {
+      return await request<{ ok: boolean }>('/auth/logout', { method: 'POST' });
+    } catch {
+      return { ok: true };
+    }
+  },
 
   // Periods
-  listPeriods: () => request<{ periods: BillingPeriod[] }>('/api/periods'),
+  listPeriods: () => request<{ periods: BillingPeriod[] }>('/periods'),
   createPeriod: (code: string) =>
-    request<{ period: BillingPeriod; carriedOverCount: number }>('/api/periods', {
+    request<{ period: BillingPeriod; carriedOverCount: number }>('/periods', {
       method: 'POST',
       body: JSON.stringify({ code }),
     }),
   closePeriod: (code: string) =>
-    request<{ period: BillingPeriod }>(`/api/periods/${encodeURIComponent(code)}/close`, {
+    request<{ period: BillingPeriod }>(`/periods/${encodeURIComponent(code)}/close`, {
       method: 'POST',
     }),
   reopenPeriod: (code: string) =>
-    request<{ period: BillingPeriod }>(`/api/periods/${encodeURIComponent(code)}/reopen`, {
+    request<{ period: BillingPeriod }>(`/periods/${encodeURIComponent(code)}/reopen`, {
       method: 'POST',
     }),
   setOpeningDebt: (
     periodCode: string,
     payload: { customer_code: string; full_name?: string; address?: string; opening_debt: number }
   ) =>
-    request(`/api/periods/${encodeURIComponent(periodCode)}/opening-debt`, {
+    request(`/periods/${encodeURIComponent(periodCode)}/opening-debt`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
   seedDemo: (code?: string) =>
-    request<{ ok: boolean; periodCode: string }>('/api/periods/seed-demo', {
+    request<{ ok: boolean; periodCode: string }>('/periods/seed-demo', {
       method: 'POST',
       body: JSON.stringify({ code }),
     }),
+  downloadSampleExcel: (billType: BillType) =>
+    downloadAuthenticatedFile(
+      `/periods/sample-excel/${billType}`,
+      billType === 'SINH_HOAT' ? 'Mau_Excel_10Cot_SinhHoat.xlsx' : 'Mau_Excel_10Cot_KinhDoanh.xlsx'
+    ),
 
   // Excel Import
   previewExcel: (periodCode: string, billType: BillType, file: File) => {
@@ -83,7 +179,7 @@ export const api = {
     fd.append('file', file);
     fd.append('billType', billType);
     return request<ExcelPreviewResponse>(
-      `/api/periods/${encodeURIComponent(periodCode)}/import/preview`,
+      `/periods/${encodeURIComponent(periodCode)}/import/preview`,
       { method: 'POST', body: fd }
     );
   },
@@ -93,7 +189,7 @@ export const api = {
       updated: number;
       skippedPaid: number;
       skippedDetails: { customer_code: string; customer_name: string; reason: string }[];
-    }>(`/api/periods/${encodeURIComponent(periodCode)}/import/commit`, {
+    }>(`/periods/${encodeURIComponent(periodCode)}/import/commit`, {
       method: 'POST',
       body: JSON.stringify({ billType, rows }),
     }),
@@ -109,7 +205,7 @@ export const api = {
     if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return request<{ items: BillListItem[]; summary: PeriodSummary }>(
-      `/api/bills/${encodeURIComponent(periodCode)}${suffix}`
+      `/bills/${encodeURIComponent(periodCode)}${suffix}`
     );
   },
   getBillItem: (periodCode: string, itemKey: string) =>
@@ -117,7 +213,7 @@ export const api = {
       item: BillListItem;
       payments: PaymentRecord[];
       siblingItems: BillListItem[];
-    }>(`/api/bills/${encodeURIComponent(periodCode)}/item/${encodeURIComponent(itemKey)}`),
+    }>(`/bills/${encodeURIComponent(periodCode)}/item/${encodeURIComponent(itemKey)}`),
   recordPayment: (
     periodCode: string,
     payload: {
@@ -133,13 +229,13 @@ export const api = {
       billItem: BillListItem;
       payments: PaymentRecord[];
       confirmationMessage: string;
-    }>(`/api/bills/${encodeURIComponent(periodCode)}/pay`, {
+    }>(`/bills/${encodeURIComponent(periodCode)}/pay`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
   voidPayment: (paymentId: number, reason: string) =>
     request<{ payment: PaymentRecord; billItem: BillListItem | null }>(
-      `/api/bills/payments/${paymentId}/void`,
+      `/bills/payments/${paymentId}/void`,
       {
         method: 'POST',
         body: JSON.stringify({ reason }),
@@ -147,7 +243,7 @@ export const api = {
     ),
   saveDiscrepancyNote: (periodCode: string, billId: number, note: string) =>
     request<{ item: BillListItem }>(
-      `/api/bills/${encodeURIComponent(periodCode)}/bills/${billId}/note`,
+      `/bills/${encodeURIComponent(periodCode)}/bills/${billId}/note`,
       {
         method: 'POST',
         body: JSON.stringify({ note }),
@@ -155,7 +251,7 @@ export const api = {
     ),
   resolveDiscrepancyNote: (periodCode: string, billId: number, resolved: boolean) =>
     request<{ item: BillListItem }>(
-      `/api/bills/${encodeURIComponent(periodCode)}/bills/${billId}/note/resolve`,
+      `/bills/${encodeURIComponent(periodCode)}/bills/${billId}/note/resolve`,
       {
         method: 'POST',
         body: JSON.stringify({ resolved }),
@@ -168,24 +264,40 @@ export const api = {
     if (periodCode) qs.set('periodCode', periodCode);
     if (date) qs.set('date', date);
     return request<{ collectors: CollectorReconciliation[] }>(
-      `/api/reports/reconciliation?${qs.toString()}`
+      `/reports/reconciliation?${qs.toString()}`
     );
   },
   getDiscrepancies: (periodCode: string) =>
     request<{ items: BillListItem[] }>(
-      `/api/reports/discrepancies/${encodeURIComponent(periodCode)}`
+      `/reports/discrepancies/${encodeURIComponent(periodCode)}`
     ),
+  downloadReportExcel: (params: {
+    mode: 'MONTH' | 'QUARTER';
+    periodCode?: string;
+    year?: number;
+    quarter?: number;
+  }) => {
+    const path =
+      params.mode === 'MONTH'
+        ? `/reports/export?mode=MONTH&periodCode=${encodeURIComponent(params.periodCode || '')}`
+        : `/reports/export?mode=QUARTER&year=${params.year}&quarter=${params.quarter}`;
+    const fname =
+      params.mode === 'MONTH'
+        ? `BaoCao_ThuTienDien_${params.periodCode}.xlsx`
+        : `BaoCao_ThuTienDien_Q${params.quarter}_${params.year}.xlsx`;
+    return downloadAuthenticatedFile(path, fname);
+  },
 
   // Admin & Settings
-  getSettings: () => request<{ settings: AppSettings }>('/api/admin/settings'),
+  getSettings: () => request<{ settings: AppSettings }>('/admin/settings'),
   updateSettings: (settings: Partial<AppSettings>) =>
-    request<{ settings: AppSettings }>('/api/admin/settings', {
+    request<{ settings: AppSettings }>('/admin/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
-  listUsers: () => request<{ users: SafeUser[] }>('/api/admin/users'),
+  listUsers: () => request<{ users: SafeUser[] }>('/admin/users'),
   createUser: (payload: { username: string; full_name: string; pin: string; role: UserRole }) =>
-    request<{ user: SafeUser }>('/api/admin/users', {
+    request<{ user: SafeUser }>('/admin/users', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -193,7 +305,7 @@ export const api = {
     id: number,
     payload: { full_name?: string; pin?: string; role?: UserRole; is_active?: boolean }
   ) =>
-    request<{ user: SafeUser }>(`/api/admin/users/${id}`, {
+    request<{ user: SafeUser }>(`/admin/users/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -209,14 +321,21 @@ export const api = {
         actor_name: string | null;
         actor_username: string | null;
       }[];
-    }>(`/api/admin/audit-logs?limit=${limit}`),
+    }>(`/admin/audit-logs?limit=${limit}`),
   listBackups: () =>
     request<{ backups: { filename: string; sizeBytes: number; createdAt: string }[] }>(
-      '/api/admin/backups'
+      '/admin/backups'
     ),
   createBackup: () =>
     request<{ filename: string; backups: { filename: string; sizeBytes: number; createdAt: string }[] }>(
-      '/api/admin/backups/create',
+      '/admin/backups/create',
       { method: 'POST' }
+    ),
+  downloadBackup: (filename?: string) =>
+    downloadAuthenticatedFile(
+      filename
+        ? `/admin/backups/download?filename=${encodeURIComponent(filename)}`
+        : '/admin/backups/download',
+      filename || 'thu-tien-dien-backup.json'
     ),
 };

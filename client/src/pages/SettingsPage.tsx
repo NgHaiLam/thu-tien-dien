@@ -386,12 +386,13 @@ export const SettingsPage: React.FC<Props> = ({ settings, onSettingsUpdated }) =
               >
                 Sao lưu ngay
               </button>
-              <a
-                href="/api/admin/backups/download"
+              <button
+                type="button"
+                onClick={() => api.downloadBackup().catch((e) => alert(e.message))}
                 className="inline-flex items-center gap-1 text-xs font-bold bg-emerald-600 text-white rounded-lg px-3 py-1.5 hover:bg-emerald-700"
               >
                 <Download className="w-3.5 h-3.5" /> Tải mới nhất
-              </a>
+              </button>
             </div>
           </div>
 
@@ -405,12 +406,13 @@ export const SettingsPage: React.FC<Props> = ({ settings, onSettingsUpdated }) =
                     <div className="font-mono font-semibold text-slate-800">{b.filename}</div>
                     <div className="text-slate-500">{Math.round(b.sizeBytes / 1024)} KB</div>
                   </div>
-                  <a
-                    href={`/api/admin/backups/download?filename=${encodeURIComponent(b.filename)}`}
+                  <button
+                    type="button"
+                    onClick={() => api.downloadBackup(b.filename).catch((e) => alert(e.message))}
                     className="font-bold text-[#0f4c81] hover:underline"
                   >
                     Tải về
-                  </a>
+                  </button>
                 </div>
               ))
             )}

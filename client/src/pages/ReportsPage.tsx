@@ -138,19 +138,27 @@ export const ReportsPage: React.FC<Props> = ({
               </div>
             )}
 
-            <a
-              href={exportMode === 'MONTH' && !selectedPeriod ? '#' : exportUrl}
-              onClick={(e) => {
+            <button
+              type="button"
+              onClick={() => {
                 if (exportMode === 'MONTH' && !selectedPeriod) {
-                  e.preventDefault();
                   alert('Chưa có kỳ thu nào để xuất báo cáo');
+                  return;
                 }
+                api
+                  .downloadReportExcel({
+                    mode: exportMode,
+                    periodCode: selectedPeriod,
+                    year: exportYear,
+                    quarter: exportQuarter,
+                  })
+                  .catch((err) => alert(err?.message || 'Lỗi xuất báo cáo'));
               }}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 text-sm shadow-sm"
             >
               <Download className="w-4 h-4" />
               Tải xuống Excel (.xlsx)
-            </a>
+            </button>
           </div>
         </div>
       )}

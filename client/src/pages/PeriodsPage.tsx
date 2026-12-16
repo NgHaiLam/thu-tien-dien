@@ -318,18 +318,20 @@ export const PeriodsPage: React.FC<Props> = ({
               </h2>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a
-                href="/api/periods/sample-excel/SINH_HOAT"
+              <button
+                type="button"
+                onClick={() => api.downloadSampleExcel('SINH_HOAT').catch((e) => alert(e.message))}
                 className="inline-flex items-center gap-1.5 text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg px-3 py-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Tải mẫu Sinh hoạt
-              </a>
-              <a
-                href="/api/periods/sample-excel/KINH_DOANH"
+              </button>
+              <button
+                type="button"
+                onClick={() => api.downloadSampleExcel('KINH_DOANH').catch((e) => alert(e.message))}
                 className="inline-flex items-center gap-1.5 text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg px-3 py-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Tải mẫu Kinh doanh
-              </a>
+              </button>
             </div>
           </div>
 

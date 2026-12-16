@@ -1,6 +1,10 @@
 # Ứng dụng Thu Tiền Điện Nội Bộ (v2.0)
 
-Ứng dụng Web App chuẩn Responsive & PWA (React/Vite + Node.js + SQLite WAL) tự host nội bộ, đồng bộ nhiều máy tính và điện thoại.
+Ứng dụng Web App chuẩn Responsive & PWA hỗ trợ cả **Cloud 24/7 (Supabase PostgreSQL + GitHub Pages HTTPS)** và **Tự host nội bộ (Node.js + SQLite WAL)**.
+
+## 🌐 Phiên bản Online 24/7 (HTTPS - dùng được 4G & Zalo Share Sheet)
+* **Trang Web App:** https://nghailam.github.io/thu-tien-dien/
+* **Backend API + CSDL PostgreSQL:** Supabase Singapore (`oqeljwbdcwozuczfruga`) — lưu dữ liệu vĩnh viễn, miễn phí 24/7, bật RLS mặc định bảo vệ toàn bộ bảng dữ liệu.
 
 ## 1. Tài khoản mặc định (Hãy đổi PIN sau khi đăng nhập)
 | Vai trò | Tên đăng nhập | Mật khẩu / Mã PIN |
