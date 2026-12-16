@@ -1,0 +1,14 @@
+{
+  "name": "thu-tien-dien-noi-bo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Ứng dụng Thu tiền điện nội bộ (React/Vite + Node.js/SQLite)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build && npm --prefix server run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test"
+  }
+}

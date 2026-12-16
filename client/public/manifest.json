@@ -1,0 +1,16 @@
+{
+  "name": "Thu Tiền Điện Nội Bộ",
+  "short_name": "Thu Tiền Điện",
+  "description": "Ứng dụng quản lý thu tiền điện thực địa, công nợ, VietQR và báo cáo kế toán",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f4c81",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
