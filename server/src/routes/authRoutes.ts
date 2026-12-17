@@ -17,14 +17,6 @@ export function createAuthRoutes(db: DatabaseSync): Router {
   const router = Router();
   const requireAuth = createAuthMiddleware(db);
 
-  // Public list of active usernames (full_name + username + role) for easy 1-tap selection on phone
-  router.get('/accounts', (_req, res) => {
-    const rows = db
-      .prepare('SELECT username, full_name, role FROM users WHERE is_active = 1 ORDER BY role ASC, id ASC')
-      .all();
-    res.json({ accounts: rows });
-  });
-
   router.post('/login', (req, res) => {
     const { username, pin } = req.body as { username?: string; pin?: string };
     const cleanUser = (username || '').trim().toLowerCase();

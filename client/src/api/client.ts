@@ -1,5 +1,4 @@
 import {
-  AccountHint,
   AppSettings,
   BillListItem,
   BillType,
@@ -120,7 +119,6 @@ export async function downloadAuthenticatedFile(path: string, fallbackFilename: 
 
 export const api = {
   // Auth
-  getAccounts: () => request<{ accounts: AccountHint[] }>('/auth/accounts'),
   me: () => request<{ user: SafeUser }>('/auth/me'),
   login: async (username: string, pin: string) => {
     const res = await request<{ user: SafeUser; token?: string }>('/auth/login', {
@@ -161,11 +159,6 @@ export const api = {
     request(`/periods/${encodeURIComponent(periodCode)}/opening-debt`, {
       method: 'POST',
       body: JSON.stringify(payload),
-    }),
-  seedDemo: (code?: string) =>
-    request<{ ok: boolean; periodCode: string }>('/periods/seed-demo', {
-      method: 'POST',
-      body: JSON.stringify({ code }),
     }),
   downloadSampleExcel: (billType: BillType) =>
     downloadAuthenticatedFile(

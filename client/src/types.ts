@@ -13,12 +13,6 @@ export interface SafeUser {
   created_at: string;
 }
 
-export interface AccountHint {
-  username: string;
-  full_name: string;
-  role: UserRole;
-}
-
 export interface PeriodSummary {
   period_code: string;
   total_items: number;

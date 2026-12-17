@@ -6,7 +6,6 @@ import {
   Download,
   FileSpreadsheet,
   Lock,
-  Sparkles,
   Unlock,
   Upload,
   WalletCards,
@@ -162,34 +161,15 @@ export const PeriodsPage: React.FC<Props> = ({
     }
   };
 
-  const handleSeedDemo = async () => {
-    setErrorMsg('');
-    try {
-      const res = await api.seedDemo(newPeriodCode || undefined);
-      setStatusMsg(`Đã nạp dữ liệu mẫu hoàn chỉnh cho kỳ ${formatPeriodLabel(res.periodCode)}!`);
-      await onRefreshPeriods(res.periodCode);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Lỗi nạp dữ liệu mẫu');
-    }
-  };
-
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-            Quản lý Kỳ thu & Nhập Excel 10 cột
-          </h1>
-          <p className="text-sm text-slate-600">
-            Giữ nguyên 10 cột chuẩn kế toán • Tự động nhận diện tiêu đề, gộp nợ Sinh hoạt/Kinh doanh và chuyển nợ cuối kỳ.
-          </p>
-        </div>
-        <button
-          onClick={handleSeedDemo}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2.5 text-sm shadow-sm"
-        >
-          <Sparkles className="w-4 h-4" /> Nạp dữ liệu mẫu (Demo)
-        </button>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          Quản lý Kỳ thu & Nhập Excel 10 cột
+        </h1>
+        <p className="text-sm text-slate-600">
+          Giữ nguyên 10 cột chuẩn kế toán • Tự động nhận diện tiêu đề, gộp nợ Sinh hoạt/Kinh doanh và chuyển nợ cuối kỳ.
+        </p>
       </div>
 
       {statusMsg && (

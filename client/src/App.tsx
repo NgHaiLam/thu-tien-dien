@@ -118,9 +118,6 @@ export function App() {
             periodCode={selectedPeriod}
             onOpenItem={(key) => setSelectedItemKey(key)}
             onGoToPeriods={() => setActiveTab('PERIODS')}
-            onDemoSeeded={(code) => {
-              loadWorkspaceData(code);
-            }}
           />
         ))}
 

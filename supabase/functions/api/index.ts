@@ -90,14 +90,6 @@ const requireAdmin = async (c: any, next: () => Promise<void>) => {
 app.get("/health", (c) => c.json({ ok: true, mode: "supabase-postgres", time: new Date().toISOString() }));
 
 // Auth routes
-app.get("/auth/accounts", async (c) => {
-  const accounts = await sql`
-    select username, full_name, role from public.users
-    where is_active = true order by role asc, id asc
-  `;
-  return c.json({ accounts });
-});
-
 app.post("/auth/login", async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const cleanUser = String(body.username || "").trim().toLowerCase();
@@ -273,50 +265,6 @@ app.post("/periods/:code/import/commit", requireAuth, requireAdmin, async (c) =>
     return c.json(result);
   } catch (err: any) {
     return c.json({ error: err.message || "Lỗi lưu dữ liệu hóa đơn" }, 400);
-  }
-});
-
-app.post("/periods/seed-demo", requireAuth, requireAdmin, async (c) => {
-  try {
-    const body = await c.req.json().catch(() => ({}));
-    const now = new Date();
-    const code =
-      body.code || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const userId = c.get("user").id;
-
-    const [exists] = await sql`select code from public.billing_periods where code = ${code}`;
-    if (!exists) await createBillingPeriod(code, userId);
-
-    await setOpeningDebt(code, { customer_code: "00101", full_name: "Nguyễn Văn An", address: "Số 12 Đường Lê Lợi, Tổ 1", opening_debt: 180000 }, userId);
-    await setOpeningDebt(code, { customer_code: "00102", full_name: "Trần Thị Bình", address: "Số 25 Đường Lê Lợi, Tổ 1", opening_debt: 150000 }, userId);
-    await setOpeningDebt(code, { customer_code: "00103", full_name: "Lê Hoàng Cường", address: "Số 08 Ngõ 3 Trần Hưng Đạo", opening_debt: -50000 }, userId);
-    await setOpeningDebt(code, { customer_code: "00199", full_name: "Đỗ Văn Nghỉ (Ngưng dùng)", address: "Số 05 Cuối hẻm Tổ 3", opening_debt: 220000 }, userId);
-
-    await importBillsForPeriod(
-      code,
-      "SINH_HOAT",
-      [
-        { stt: 1, customer_code: "00101", customer_name: "Nguyễn Văn An", address: "Số 12 Đường Lê Lợi, Tổ 1", old_index: 1200, new_index: 1385, consumption: 185, base_amount: 420000, tax_amount: 33600, amount_due: 453600 },
-        { stt: 2, customer_code: "00102", customer_name: "Trần Thị Bình", address: "Số 25 Đường Lê Lợi, Tổ 1", old_index: 850, new_index: 1010, consumption: 160, base_amount: 350000, tax_amount: 28000, amount_due: 378000 },
-        { stt: 3, customer_code: "00103", customer_name: "Lê Hoàng Cường", address: "Số 08 Ngõ 3 Trần Hưng Đạo", old_index: 2400, new_index: 2650, consumption: 250, base_amount: 610000, tax_amount: 48800, amount_due: 658800 },
-        { stt: 4, customer_code: "00104", customer_name: "Phạm Thị Dung", address: "Số 44 Đường Nguyễn Trãi", old_index: 510, new_index: 630, consumption: 120, base_amount: 250000, tax_amount: 20000, amount_due: 270000 },
-      ],
-      userId
-    );
-
-    await importBillsForPeriod(
-      code,
-      "KINH_DOANH",
-      [
-        { stt: 1, customer_code: "00101", customer_name: "Nguyễn Văn An", address: "Số 12 Đường Lê Lợi, Tổ 1", old_index: 5100, new_index: 5450, consumption: 350, base_amount: 1150000, tax_amount: 92000, amount_due: 1242000 },
-        { stt: 2, customer_code: "00201", customer_name: "Cửa hàng Quỳnh Hương", address: "Số 88 Mặt tiền Quốc lộ 1A", old_index: 10200, new_index: 10850, consumption: 650, base_amount: 2200000, tax_amount: 176000, amount_due: 2376000 },
-      ],
-      userId
-    );
-
-    return c.json({ ok: true, periodCode: code });
-  } catch (err: any) {
-    return c.json({ error: err.message || "Lỗi nạp dữ liệu mẫu" }, 400);
   }
 });
 

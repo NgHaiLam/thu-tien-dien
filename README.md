@@ -6,12 +6,8 @@
 * **Trang Web App:** https://nghailam.github.io/thu-tien-dien/
 * **Backend API + CSDL PostgreSQL:** Supabase Singapore (`oqeljwbdcwozuczfruga`) — lưu dữ liệu vĩnh viễn, miễn phí 24/7, bật RLS mặc định bảo vệ toàn bộ bảng dữ liệu.
 
-## 1. Tài khoản mặc định (Hãy đổi PIN sau khi đăng nhập)
-| Vai trò | Tên đăng nhập | Mật khẩu / Mã PIN |
-| :--- | :--- | :--- |
-| Kế toán / Quản trị viên | `ketoan` | `123456` |
-| Nhân viên thu tiền 1 | `nhanvien1` | `1111` |
-| Nhân viên thu tiền 2 | `nhanvien2` | `2222` |
+## 1. Tài khoản & Phân quyền
+* Kế toán / Quản trị viên quản lý danh sách tài khoản, phân quyền và đổi mật khẩu / mã PIN trực tiếp trong mục **Cài đặt** sau khi đăng nhập.
 
 ## 2. Chạy ứng dụng trên máy tính văn phòng
 

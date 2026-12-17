@@ -6,7 +6,6 @@ import {
   CreditCard,
   FileSpreadsheet,
   Search,
-  Sparkles,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -20,7 +19,6 @@ interface Props {
   periodCode: string;
   onOpenItem: (itemKey: string) => void;
   onGoToPeriods: () => void;
-  onDemoSeeded: (newPeriodCode: string) => void;
 }
 
 export const BillsListPage: React.FC<Props> = ({
@@ -28,7 +26,6 @@ export const BillsListPage: React.FC<Props> = ({
   periodCode,
   onOpenItem,
   onGoToPeriods,
-  onDemoSeeded,
 }) => {
   const [items, setItems] = useState<BillListItem[]>([]);
   const [summary, setSummary] = useState<PeriodSummary | null>(null);
@@ -36,7 +33,6 @@ export const BillsListPage: React.FC<Props> = ({
   const [search, setSearch] = useState('');
   const [billType, setBillType] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [seeding, setSeeding] = useState(false);
 
   const loadData = async () => {
     if (!periodCode) return;
@@ -61,18 +57,6 @@ export const BillsListPage: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [periodCode, search, billType, statusFilter]);
 
-  const handleSeedDemo = async () => {
-    setSeeding(true);
-    try {
-      const res = await api.seedDemo();
-      onDemoSeeded(res.periodCode);
-    } catch (err: any) {
-      alert(err?.message || 'Không thể nạp dữ liệu mẫu');
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const progressPct = useMemo(() => {
     if (!summary || summary.total_due <= 0) return 0;
     return Math.min(100, Math.round((summary.total_collected / summary.total_due) * 100));
@@ -87,22 +71,14 @@ export const BillsListPage: React.FC<Props> = ({
         <h2 className="text-xl font-bold text-slate-900">Chưa có kỳ thu tiền điện nào</h2>
         <p className="text-slate-600 text-sm mt-2">
           {user.role === 'ADMIN'
-            ? 'Hãy tạo kỳ thu mới và nhập file Excel 10 cột của kế toán, hoặc nạp nhanh 1 kỳ dữ liệu mẫu để trải nghiệm toàn bộ tính năng.'
+            ? 'Hãy tạo kỳ thu mới và tải lên file Excel 10 cột của kế toán để bắt đầu thu tiền.'
             : 'Vui lòng chờ Kế toán tạo kỳ thu và tải lên danh sách hóa đơn tháng này.'}
         </p>
         {user.role === 'ADMIN' && (
-          <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
-            <button
-              onClick={handleSeedDemo}
-              disabled={seeding}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0f4c81] hover:bg-[#0b3b64] text-white font-bold px-5 py-3 shadow-sm disabled:opacity-50"
-            >
-              <Sparkles className="w-5 h-5" />
-              {seeding ? 'Đang tạo dữ liệu mẫu...' : 'Nạp nhanh 1 kỳ dữ liệu mẫu'}
-            </button>
+          <div className="mt-6 flex justify-center">
             <button
               onClick={onGoToPeriods}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold px-5 py-3"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0f4c81] hover:bg-[#0b3b64] text-white font-bold px-5 py-3 shadow-sm"
             >
               Tạo kỳ & Nhập Excel ngay
             </button>
